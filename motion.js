@@ -1,40 +1,35 @@
-const canvas = document.querySelector('#emblem');
-const model = OutframeBrand.mount(canvas);
-const chapters = [...document.querySelectorAll('main > section')];
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const compact = matchMedia('(max-width: 700px)');
-const poses = [
-  // Horizontal center, vertical center, scale, plate separation, opacity.
-  [74,53,1.12,0,1], [88,29,.74,.70,.53], [95,50,.96,1,.68],
-  [81,21,.54,.54,.43], [28,53,.88,0,1]
-];
-const mobile = [[58,69,.76,0,1],[89,20,.42,.72,.36],[93,65,.63,1,.4],[83,18,.38,.55,.34],[50,73,.60,0,1]];
-let progress = 0, px = 0, py = 0, mx = 0, my = 0, frame = 0;
-function draw(){
-  frame = 0;
-  let index = chapters.findLastIndex(section => section.offsetTop <= scrollY + 1);
-  index = Math.max(0,index);
-  const next = chapters[index+1];
-  const fraction = next ? Math.min(1,Math.max(0,(scrollY-chapters[index].offsetTop)/(next.offsetTop-chapters[index].offsetTop))) : 0;
-  const target = index + fraction;
-  progress += (target-progress)*(reduced.matches ? 1 : .17);
-  const stage = Math.min(poses.length-1,Math.floor(progress));
-  const t = progress-stage, eased = t*t*(3-2*t);
-  const table = compact.matches ? mobile : poses;
-  const [x,y,scale,open,opacity] = table[stage].map((v,i)=>v+(table[Math.min(stage+1,4)][i]-v)*eased);
-  px+=(mx-px)*.16; py+=(my-py)*.16;
-  canvas.style.left=x+'%';canvas.style.top=y+'%';
-  canvas.style.transform='translate(-50%,-50%) scale('+scale+')';
-  canvas.style.opacity=opacity;
-  model.render(reduced.matches ? 0 : open,px,py,0);
-  if(Math.abs(progress-target)+Math.abs(px-mx)+Math.abs(py-my)>.001) schedule();
-}
+const canvas=document.querySelector('#emblem');
+const scene=canvas.parentElement;
+const model=OutframeBrand.mount(canvas);
+const chapters=[...document.querySelectorAll('main > section')];
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const mobile=matchMedia('(max-width:700px)');
+// Center, scale, distance between halves, opacity.
+const desktopPoses=[[82,71,1.48,0,1],[108,89,.84,.84,.88],[99,53,1.21,.97,1],[103,39,.72,.78,0],[27,60,.84,0,1]];
+const phonePoses=[[77,74,1.06,0,1],[106,83,.57,.80,.6],[102,72,.62,1,.8],[105,40,.5,.7,0],[52,76,.61,0,1]];
+let frame=0,previous=0,current=0,mx=0,my=0,x=0,y=0;
 function schedule(){if(!frame)frame=requestAnimationFrame(draw)}
-addEventListener('scroll',schedule,{passive:true});
-addEventListener('resize',schedule);
-reduced.addEventListener('change',schedule);
-addEventListener('pointermove',event=>{
- if(event.pointerType==='mouse'&&!reduced.matches){mx=event.clientX/innerWidth*2-1;my=event.clientY/innerHeight*2-1;schedule()}
-});
-new ResizeObserver(schedule).observe(canvas);
-schedule();
+function draw(now){
+ frame=0;
+ const dt=Math.min(50,now-previous||16);previous=now;
+ const decay=1-Math.exp(-dt/84);
+ const n=Math.max(0,chapters.findLastIndex(c=>c.offsetTop<=scrollY+1));
+ const next=chapters[n+1];
+ const target=n+(next?Math.max(0,Math.min(1,(scrollY-chapters[n].offsetTop)/(next.offsetTop-chapters[n].offsetTop))):0);
+ current+= (target-current)*(reduced.matches?1:decay);
+ x+=(mx-x)*decay;y+=(my-y)*decay;
+ const poses=mobile.matches?phonePoses:desktopPoses;
+ const i=Math.floor(current),f=current-i;
+ const ease=f*f*f*(f*(f*6-15)+10);
+ const [cx,cy,scale,open,alpha]=poses[i].map((v,k)=>v+(poses[Math.min(i+1,4)][k]-v)*ease);
+ const style=scene.style;
+ style.setProperty('--cx',cx+'%');style.setProperty('--cy',cy+'%');style.setProperty('--scale',scale);
+ style.setProperty('--open',open);style.setProperty('--alpha',alpha);
+ style.setProperty('--ground',Math.max(0,(current-3.5)*2));
+ model.render(reduced.matches?0:open,reduced.matches?0:x,reduced.matches?0:y);
+ if(Math.abs(target-current)+Math.abs(mx-x)+Math.abs(my-y)>.0004)schedule();
+}
+addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule);
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=2*e.clientX/innerWidth-1;my=2*e.clientY/innerHeight-1;schedule()}});
+document.addEventListener('pointerleave',()=>{mx=my=0;schedule()});
+reduced.addEventListener('change',schedule);new ResizeObserver(schedule).observe(canvas);schedule();

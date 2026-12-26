@@ -22,6 +22,7 @@ function advance(step){
 }
 rail.addEventListener('scroll',positionCards,{passive:true});
 new ResizeObserver(positionCards).observe(rail);
+if(innerWidth>700){rail.style.scrollSnapType='none';rail.scrollLeft=rail.scrollWidth/2-rail.clientWidth/2;rail.addEventListener('pointerdown',()=>rail.style.scrollSnapType='',{once:true});}
 document.querySelector('#prev').onclick=()=>advance(-1);
 document.querySelector('#next').onclick=()=>advance(1);
 rail.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();advance(e.key==='ArrowLeft'?-1:1)}};

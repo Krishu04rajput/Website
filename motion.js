@@ -44,7 +44,7 @@ function draw(now){
  style.setProperty('--cx',cx+'%');style.setProperty('--cy',cy+'%');style.setProperty('--scale',scale);
  style.setProperty('--open',open);style.setProperty('--alpha',alpha);
  scene.parentElement.style.setProperty('--ground',Math.max(0,(current-3.5)*2));
- model.render(reduced.matches?0:open,reduced.matches?0:x,reduced.matches?0:y);
+ model.render(reduced.matches?0:open,reduced.matches?0:x,reduced.matches?0:y,reduced.matches?0:current);
  if(Math.abs(target-current)+Math.abs(mx-x)+Math.abs(my-y)>.0004)schedule();
 }
 addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule);

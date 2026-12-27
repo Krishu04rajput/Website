@@ -46,17 +46,35 @@ window.OutframeBrand = {
     const fragment=`
       precision highp float;
       varying vec3 N,P,local; varying float finish;
+      uniform float sequence;
+      float brush(vec2 uv){
+        vec2 cell=floor(uv), f=fract(uv);
+        f=f*f*(3.-2.*f);
+        vec4 seed=vec4(0.,1.,57.,58.)+dot(cell,vec2(1.,57.));
+        vec4 h=fract(sin(seed)*43758.5453);
+        return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y)-.5;
+      }
       void main(){
-        vec3 n=normalize(N),view=normalize(vec3(0.,0.,4.76)-P);
-        vec3 r=reflect(-view,n);
-        float key=max(0.,dot(n,normalize(vec3(-.65,.85,1.))));
-        float strip=exp(-pow((r.x+.48*r.y+.28)*2.8,2.));
-        float rim=pow(1.-max(dot(n,view),0.),3.);
-        vec3 tint=finish>.5&&finish<1.5?vec3(.25,.049,.075):vec3(.41,.36,.30);
-        float grit=fract(sin(dot(floor(local.xy*1800.),vec2(12.9898,78.233)))*43758.5453)-.5;
-        vec3 color=tint*(.19+.47*key+strip*.74+grit*.12);
-        color+=vec3(.98,.86,.69)*(pow(strip,6.)*.18+rim*.14+(finish>1.5?.12:0.));
-        gl_FragColor=vec4(color,1.);
+        vec3 view=normalize(vec3(0.,0.,4.76)-P);
+        vec3 n=normalize(N);
+        float grain=brush(vec2(local.x*85.+local.y*18.,local.y*580.));
+        n=normalize(n+vec3(.015,-.043,.009)*grain);
+        vec3 ray=reflect(-view,n);
+        // Sample the reflected studio lights on a virtual wall behind the camera.
+        vec2 wall=P.xy+ray.xy*2.6;
+        float sweep=.55*sin(sequence*2.1-.4);
+        float across=wall.x+.48*wall.y+.65-sweep;
+        float softbox=exp(-across*across*2.7)*exp(-.16*wall.y*wall.y);
+        float ribbon=exp(-abs(across-.38)*14.)*exp(-.2*wall.y*wall.y);
+        float edge=exp(-abs(wall.x-.19*wall.y-1.7)*4.);
+        float rim=pow(1.-clamp(dot(n,view),0.,1.),4.);
+        vec3 surface=vec3(.63,.54,.45);
+        if(finish>.5&&finish<1.5)surface=vec3(.32,.052,.079);
+        float polish=finish>1.5?1.45:1.;
+        vec3 radiance=surface*(.015+softbox*.99+ribbon*.85+grain*.017)*polish;
+        radiance+=vec3(.57,.62,.70)*(edge*.18+rim*.07);
+        vec3 mapped=radiance/(radiance+.70);
+        gl_FragColor=vec4(pow(max(mapped,vec3(0.)),vec3(.55)),1.);
       }`;
     const program=gl.createProgram();
     for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
@@ -73,14 +91,16 @@ window.OutframeBrand = {
       const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);
       gl.vertexAttribPointer(loc,size,gl.FLOAT,false,32,offset);
     }
+    const sequence=gl.getUniformLocation(program,'sequence');
     const tilt=gl.getUniformLocation(program,'tilt'),opening=gl.getUniformLocation(program,'opening'),aspect=gl.getUniformLocation(program,'aspect');
     gl.enable(gl.DEPTH_TEST);
-    return {render(open,x,y){
+    return {render(open,x,y,progress=0){
       const ratio=Math.min(devicePixelRatio,2),w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio);
       if(!w||!h)return;
       if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
       gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-      gl.uniform2f(tilt,x*.24,y*.13);gl.uniform1f(opening,open);
+      gl.uniform1f(sequence,progress);
+      gl.uniform2f(tilt,x*.24+.21*Math.sin(progress*Math.PI),y*.13+.075*Math.sin(progress*2.6));gl.uniform1f(opening,open);
       gl.uniform2f(aspect,Math.min(1,h/w)*.9/1.7,Math.min(1,w/h)*.9/1.7);
       gl.drawArrays(gl.TRIANGLES,0,vertices.length/8);
     }};

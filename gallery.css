@@ -3,10 +3,10 @@
 .scene{background:radial-gradient(ellipse at 74% 58%,#211917 0%,#100e0d 30%,#0b0a09 72%)}
 .scene::after{content:"";position:absolute;inset:78% 42% 4% -20%;background:radial-gradient(ellipse at center,#a98a696b,transparent 60%);transform:rotate(9deg);opacity:var(--ground,0)}
 .sculpture{position:absolute;left:var(--cx,77%);top:var(--cy,72%);width:min(81vw,92vh);aspect-ratio:1;transform:translate(-50%,-50%) scale(var(--scale,1.78));opacity:var(--alpha,1);will-change:transform}
-.scene canvas,.fallback{position:absolute;inset:0;width:100%;height:100%}.ready+.fallback{display:none}
-.fallback{inset:5%;width:90%;height:90%}.fallback i{position:absolute;inset:0;background:url(assets/metal-study.png) center/100% 100%}
-.fallback i:first-child{clip-path:polygon(7% 47%,44% 6%,44% 22%,33% 49%,45% 71%,46% 90%,8% 50%);transform:translate(calc(var(--open)*-22%),calc(var(--open)*15%))}
-.fallback i:last-child{clip-path:polygon(58% 7%,96% 45%,58% 90%,58% 74%,69% 48%,58% 24%);transform:translate(calc(var(--open)*22%),calc(var(--open)*-15%))}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%}
+
+
+
 header{border:0;background:linear-gradient(#0b0a09ed,transparent);padding:20px 5vw}nav a{text-transform:uppercase;letter-spacing:.08em;font-size:11px}
 section{padding-inline:5.4vw}.intro{max-width:50%}.intro p{max-width:28ch}.workbar h2,.bio h2,#services h2{font-size:clamp(54px,6vw,96px)}.workbar button{border:0;background:transparent;font-size:20px}.workbar button:disabled{opacity:.3}
 .rail{--card:clamp(220px,22vw,500px);gap:1vw;margin-inline:-5.4vw;padding-block:32px 20px;padding-inline:calc((100% + 10.8vw - var(--card))/2)}.card img{aspect-ratio:1.5}.card h3{font-size:clamp(26px,2.6vw,42px);margin-top:9px}.card small{font-size:15px}.rows{width:70%;max-width:880px;margin-top:22px}
@@ -26,3 +26,5 @@ section{padding-inline:5.4vw}.intro{max-width:50%}.intro p{max-width:28ch}.workb
 .storyboard #work details[open] .hobbies{max-height:min(18svh,160px)}
 @media(max-width:700px){.storyboard #home .chapter-panel,.storyboard #contact .chapter-panel{justify-content:flex-start;align-items:start;padding-top:18svh}.storyboard .chapter-panel{padding-inline:6vw}}
 @media(max-height:520px){.storyboard .chapter-panel{overflow-y:auto;justify-content:safe center;padding-block:62px 16px}.storyboard .card img{max-height:24svh}}
+.scene .sculpture canvas{inset:-35%;width:170%;height:170%}
+@media(prefers-reduced-motion:reduce){.scene .sculpture canvas{left:-35%!important;top:-35%!important}}

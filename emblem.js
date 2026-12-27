@@ -1,72 +1,88 @@
-/* UVs sample the lit metal surfaces from the approved sculpture study. */
+/* Closed, chamfered solids swept through three cross-sections per chevron. */
 window.OutframeBrand = {
- mount(canvas) {
-  const gl = canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false});
-  if(!gl) return {render(){}};
-  const vertex = `
-   attribute vec3 point; attribute vec2 uv; attribute float side;
-   uniform vec2 tilt; uniform float opening; uniform vec2 aspect;
-   varying vec2 tex; varying float light;
-   void main(){
-    vec3 p=point;
-    float yaw=tilt.x+side*opening*.48;
-    float pitch=tilt.y+side*opening*.20;
-    p.x-=side*.48;
-    p=vec3(cos(yaw)*p.x+sin(yaw)*p.z,p.y,-sin(yaw)*p.x+cos(yaw)*p.z);
-    p=vec3(p.x,cos(pitch)*p.y-sin(pitch)*p.z,sin(pitch)*p.y+cos(pitch)*p.z);
-    p.x+=side*(.48+opening*.55);
-    p.y+=side*opening*.34;
-    float w=1.-p.z*.16;
-    gl_Position=vec4(p.xy*aspect,-p.z*.2,w);
-    tex=uv; light=1.+.09*sin(yaw*2.+p.y*2.)*abs(yaw);
-   }`;
-  const fragment=`precision highp float; uniform sampler2D metal; varying vec2 tex; varying float light;
-   void main(){vec2 cell=floor(tex*vec2(1320.,1840.)); float grain=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453)-.5; gl_FragColor=vec4(texture2D(metal,tex).rgb*light*(1.+grain*.15),1.);}`;
-  const program=gl.createProgram();
-  for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
-   const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
-   if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))return {render(){}};
-   gl.attachShader(program,shader);
+  mount(canvas) {
+    const gl = canvas.getContext('webgl', {alpha:true, antialias:true});
+    if (!gl) return {render(){}};
+    const vertices = [];
+    function triangle(a,b,c,side,material) {
+      const u=b.map((v,i)=>v-a[i]), v=c.map((n,i)=>n-a[i]);
+      const normal=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+      const length=Math.hypot(...normal);
+      for (const point of [a,b,c]) vertices.push(...point,...normal.map(n=>n/length),side,material);
+    }
+    for (const side of [-1,1]) {
+      // The corner projects toward the viewer. Each end has its own solid cap.
+      const rings=[[.16,.91,.047,.11,-.07],[.84,.01,.205,.19,.13],[.16,-.90,.047,.11,-.07]].map(([x,y,width,depth,z])=>{
+        const bevel=.024;
+        const profile=[[-width+bevel,depth],[width-bevel,depth],[width,depth-bevel],[width,-depth+bevel],[width-bevel,-depth],[-width+bevel,-depth],[-width,-depth+bevel],[-width,depth-bevel]];
+        return profile.map(([dx,dz])=>[(x+dx)*side,y,z+dz]);
+      });
+      const face=(a,b,c,m)=>side===1?triangle(a,b,c,side,m):triangle(c,b,a,side,m);
+      for(let band=0;band<2;band++)for(let j=0;j<8;j++){
+        const k=(j+1)%8, top=rings[band], bottom=rings[band+1];
+        const material=j===6?1:j%2===1?2:0;
+        face(top[j],bottom[j],bottom[k],material);
+        face(top[j],bottom[k],top[k],material);
+      }
+      for(let i=1;i<7;i++){
+        face(rings[0][0],rings[0][i],rings[0][i+1],0);
+        face(rings[2][0],rings[2][i+1],rings[2][i],0);
+      }
+    }
+    const vertex=`
+      attribute vec3 point,normal; attribute float side,material;
+      uniform vec2 tilt,aspect; uniform float opening;
+      varying vec3 N,P,local; varying float finish;
+      void main(){
+        float yaw=.14+tilt.x+side*opening*.96;
+        float pitch=-.095+tilt.y+side*opening*.26;
+        mat3 Y=mat3(cos(yaw),0.,-sin(yaw),0.,1.,0.,sin(yaw),0.,cos(yaw));
+        mat3 X=mat3(1.,0.,0.,0.,cos(pitch),sin(pitch),0.,-sin(pitch),cos(pitch));
+        mat3 rotation=X*Y;
+        P=rotation*(point-vec3(side*.5,0.,0.))+vec3(side*(.5+opening*.49),side*opening*.31,0.);
+        N=rotation*normal;local=point;finish=material;
+        gl_Position=vec4(P.xy*aspect,-P.z*.22,1.-P.z*.21);
+      }`;
+    const fragment=`
+      precision highp float;
+      varying vec3 N,P,local; varying float finish;
+      void main(){
+        vec3 n=normalize(N),view=normalize(vec3(0.,0.,4.76)-P);
+        vec3 r=reflect(-view,n);
+        float key=max(0.,dot(n,normalize(vec3(-.65,.85,1.))));
+        float strip=exp(-pow((r.x+.48*r.y+.28)*2.8,2.));
+        float rim=pow(1.-max(dot(n,view),0.),3.);
+        vec3 tint=finish>.5&&finish<1.5?vec3(.25,.049,.075):vec3(.41,.36,.30);
+        float grit=fract(sin(dot(floor(local.xy*1800.),vec2(12.9898,78.233)))*43758.5453)-.5;
+        vec3 color=tint*(.19+.47*key+strip*.74+grit*.12);
+        color+=vec3(.98,.86,.69)*(pow(strip,6.)*.18+rim*.14+(finish>1.5?.12:0.));
+        gl_FragColor=vec4(color,1.);
+      }`;
+    const program=gl.createProgram();
+    for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+      const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
+      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+      gl.attachShader(program,shader);
+    }
+    gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
+    for(const [name,size,offset] of [['point',3,0],['normal',3,12],['side',1,24],['material',1,28]]){
+      const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc,size,gl.FLOAT,false,32,offset);
+    }
+    const tilt=gl.getUniformLocation(program,'tilt'),opening=gl.getUniformLocation(program,'opening'),aspect=gl.getUniformLocation(program,'aspect');
+    gl.enable(gl.DEPTH_TEST);
+    return {render(open,x,y){
+      const ratio=Math.min(devicePixelRatio,2),w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio);
+      if(!w||!h)return;
+      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+      gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+      gl.uniform2f(tilt,x*.24,y*.13);gl.uniform1f(opening,open);
+      gl.uniform2f(aspect,Math.min(1,h/w)*.9/1.7,Math.min(1,w/h)*.9/1.7);
+      gl.drawArrays(gl.TRIANGLES,0,vertices.length/8);
+    }};
   }
-  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))return {render(){}};
-  gl.useProgram(program);
-  const vertices=[];
-  function half(points,side){
-   // Front bevels meet along the center ridge. The recessed inner wall has a curved waist.
-   const triangles=[[0,1,2],[0,2,3],[3,2,4],[2,5,4],[4,5,6],[3,4,6],[3,6,7],[0,3,7],[0,7,8]];
-   for(const tri of triangles)for(const i of tri){
-    const [u,v,z]=points[i], perspective=1-z*.16;
-    vertices.push((u-115)/100*perspective,(105-v)/100*perspective,z,u/225,v/216,side);
-   }
-  }
-  half([[16,101,.18],[99,15,0],[99,46,-.12],[53,100,.23],[74,105,-.22],[76,98,-.22],[101,153,-.12],[102,194,0],[19,108,.1]],-1);
-  half([[215,97,.18],[130,16,0],[131,52,-.12],[178,97,.23],[154,106,-.22],[153,99,-.22],[132,160,-.12],[130,194,0],[211,104,.1]],1);
-  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
-  for(const [name,count,offset] of [['point',3,0],['uv',2,12],['side',1,20]]){
-   const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,count,gl.FLOAT,false,24,offset);
-  }
-  const location=name=>gl.getUniformLocation(program,name);
-  const tilt=location('tilt'),opening=location('opening'),aspect=location('aspect');
-  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
-  const texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
-  for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
-  for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,key,gl.LINEAR);
-  const image=new Image();let ready=false,last=[0,0,0];
-  image.onload=()=>{
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,image);
-   ready=true;render(...last);canvas.classList.add('ready');
-  };
-  image.src='assets/metal-study.png';
-  function render(open,x,y){
-   last=[open,x,y];if(!ready)return;
-   const ratio=Math.min(devicePixelRatio,2),w=Math.round(canvas.clientWidth*ratio),h=Math.round(canvas.clientHeight*ratio);
-   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
-   gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-   gl.uniform2f(tilt,x*.12+open*.12,y*.08);gl.uniform1f(opening,open);
-   gl.uniform2f(aspect,Math.min(1,h/w)*.9,Math.min(1,w/h)*.9);
-   gl.drawArrays(gl.TRIANGLES,0,vertices.length/6);
-  }
-  return {render};
- }
 };

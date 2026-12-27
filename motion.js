@@ -4,9 +4,18 @@ const model=OutframeBrand.mount(canvas);
 const chapters=[...document.querySelectorAll('main > section')];
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const mobile=matchMedia('(max-width:700px)');
-// Center, scale, distance between halves, opacity.
-const desktopPoses=[[82,71,1.48,0,1],[108,89,.84,.84,.88],[99,53,1.21,.97,1],[103,39,.72,.78,0],[27,60,.84,0,1]];
-const phonePoses=[[77,74,1.06,0,1],[106,83,.57,.80,.6],[102,72,.62,1,.8],[105,40,.5,.7,0],[52,76,.61,0,1]];
+// Scroll stops: open on Home, connect, travel left and open, cross right,
+// leave for Studio, then return on the left at Contact.
+const stops=[0,.36,1,2,2.75,3.42,4];
+const desktopPoses=[[82,71,1.48,.12,1],[79,64,.70,0,1],[12,82,.66,.91,1],[99,55,1.12,.94,1],[146,43,.76,.55,0],[-20,66,.71,.18,0],[27,60,.84,.10,1]];
+const phonePoses=[[77,74,1.06,.12,1],[74,72,.60,0,1],[13,87,.47,.91,.78],[96,76,.60,.94,.86],[150,67,.6,.55,0],[-30,75,.6,.18,0],[38,76,.59,.10,1]];
+for(const chapter of chapters){
+ const panel=document.createElement('div');
+ panel.className='chapter-panel';
+ panel.append(...chapter.childNodes);
+ chapter.append(panel);
+}
+document.body.classList.add('storyboard');
 let frame=0,previous=0,current=0,mx=0,my=0,x=0,y=0;
 function schedule(){if(!frame)frame=requestAnimationFrame(draw)}
 function draw(now){
@@ -19,13 +28,22 @@ function draw(now){
  current+= (target-current)*(reduced.matches?1:decay);
  x+=(mx-x)*decay;y+=(my-y)*decay;
  const poses=mobile.matches?phonePoses:desktopPoses;
- const i=Math.floor(current),f=current-i;
+ const i=Math.max(0,stops.findLastIndex(stop=>stop<=current));
+ const f=i===stops.length-1?0:(current-stops[i])/(stops[i+1]-stops[i]);
+ chapters.forEach((chapter,index)=>{
+  const distance=Math.abs(index-current);
+  const t=Math.min(1,Math.max(0,(.78-distance)/.54));
+  const visible=reduced.matches?Number(index===Math.round(current)):t*t*(3-2*t);
+  chapter.style.setProperty('--page-alpha',visible);
+  chapter.inert=index!==Math.round(current);
+  chapter.style.visibility=visible>0?'visible':'hidden';
+ });
  const ease=f*f*f*(f*(f*6-15)+10);
- const [cx,cy,scale,open,alpha]=poses[i].map((v,k)=>v+(poses[Math.min(i+1,4)][k]-v)*ease);
+ const [cx,cy,scale,open,alpha]=poses[i].map((v,k)=>v+(poses[Math.min(i+1,poses.length-1)][k]-v)*ease);
  const style=scene.style;
  style.setProperty('--cx',cx+'%');style.setProperty('--cy',cy+'%');style.setProperty('--scale',scale);
  style.setProperty('--open',open);style.setProperty('--alpha',alpha);
- style.setProperty('--ground',Math.max(0,(current-3.5)*2));
+ scene.parentElement.style.setProperty('--ground',Math.max(0,(current-3.5)*2));
  model.render(reduced.matches?0:open,reduced.matches?0:x,reduced.matches?0:y);
  if(Math.abs(target-current)+Math.abs(mx-x)+Math.abs(my-y)>.0004)schedule();
 }

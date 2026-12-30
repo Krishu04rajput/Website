@@ -28,3 +28,21 @@ section{padding-inline:5.4vw}.intro{max-width:50%}.intro p{max-width:28ch}.workb
 @media(max-height:520px){.storyboard .chapter-panel{overflow-y:auto;justify-content:safe center;padding-block:62px 16px}.storyboard .card img{max-height:24svh}}
 .scene .sculpture canvas{inset:-35%;width:170%;height:170%}
 @media(prefers-reduced-motion:reduce){.scene .sculpture canvas{left:-35%!important;top:-35%!important}}
+
+html:has(.storyboard){scroll-snap-type:y mandatory;scroll-padding-top:0}
+.storyboard main>section{scroll-snap-align:start}
+.storyboard .sculpture{width:min(46vw,83svh)}
+.storyboard .intro h1,.storyboard h2{letter-spacing:-.037em}
+.storyboard .intro p,.storyboard .bio p{line-height:1.55;max-width:34ch}
+.storyboard #contact .chapter-panel{padding-right:7vw}
+.storyboard #contact .chapter-panel>div{width:45vw}
+.storyboard #contact h2{font-size:6.25vw}
+.storyboard #contact button:hover,.storyboard .button:hover{background:#ecdecb;color:#15110e}
+.storyboard .filled:hover{background:#cdb998}
+@media(max-width:700px){
+ .storyboard .sculpture{width:min(100vw,65svh)}
+ .storyboard #contact .chapter-panel>div{width:100%}
+ .storyboard #contact h2,.storyboard .intro h1{font-size:min(12vw,8svh)}
+ .storyboard .intro p{margin:16px 0}
+ .storyboard #home .chapter-panel,.storyboard #contact .chapter-panel{padding-top:14svh}
+}

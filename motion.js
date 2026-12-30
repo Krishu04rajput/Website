@@ -7,8 +7,8 @@ const mobile=matchMedia('(max-width:700px)');
 // Scroll stops: open on Home, connect, travel left and open, cross right,
 // leave for Studio, then return on the left at Contact.
 const stops=[0,.36,1,2,2.75,3.42,4];
-const desktopPoses=[[82,71,1.48,.12,1],[79,64,.70,0,1],[12,82,.66,.91,1],[99,55,1.12,.94,1],[146,43,.76,.55,0],[-20,66,.71,.18,0],[27,60,.84,.10,1]];
-const phonePoses=[[77,74,1.06,.12,1],[74,72,.60,0,1],[13,87,.47,.91,.78],[96,76,.60,.94,.86],[150,67,.6,.55,0],[-30,75,.6,.18,0],[38,76,.59,.10,1]];
+const desktopPoses=[[76,57,1.05,.07,1],[79,64,.70,0,1],[11,88,.45,.77,.48],[105,55,.88,.8,1],[146,43,.76,.55,0],[-20,66,.71,.18,0],[24,55,.69,.04,1]];
+const phonePoses=[[62,78,.71,.06,1],[74,72,.60,0,1],[13,87,.47,.91,.78],[96,76,.60,.94,.86],[150,67,.6,.55,0],[-30,75,.6,.18,0],[47,76,.47,.04,1]];
 for(const chapter of chapters){
  const panel=document.createElement('div');
  panel.className='chapter-panel';
@@ -21,7 +21,7 @@ function schedule(){if(!frame)frame=requestAnimationFrame(draw)}
 function draw(now){
  frame=0;
  const dt=Math.min(50,now-previous||16);previous=now;
- const decay=1-Math.exp(-dt/84);
+ const decay=1-Math.exp(-dt/66);
  const n=Math.max(0,chapters.findLastIndex(c=>c.offsetTop<=scrollY+1));
  const next=chapters[n+1];
  const target=n+(next?Math.max(0,Math.min(1,(scrollY-chapters[n].offsetTop)/(next.offsetTop-chapters[n].offsetTop))):0);
@@ -32,13 +32,13 @@ function draw(now){
  const f=i===stops.length-1?0:(current-stops[i])/(stops[i+1]-stops[i]);
  chapters.forEach((chapter,index)=>{
   const distance=Math.abs(index-current);
-  const t=Math.min(1,Math.max(0,(.78-distance)/.54));
+  const t=Math.min(1,Math.max(0,(.51-distance)/.21));
   const visible=reduced.matches?Number(index===Math.round(current)):t*t*(3-2*t);
   chapter.style.setProperty('--page-alpha',visible);
   chapter.inert=index!==Math.round(current);
   chapter.style.visibility=visible>0?'visible':'hidden';
  });
- const ease=f*f*f*(f*(f*6-15)+10);
+ const ease=f*f*(3-2*f);
  const [cx,cy,scale,open,alpha]=poses[i].map((v,k)=>v+(poses[Math.min(i+1,poses.length-1)][k]-v)*ease);
  const style=scene.style;
  style.setProperty('--cx',cx+'%');style.setProperty('--cy',cy+'%');style.setProperty('--scale',scale);

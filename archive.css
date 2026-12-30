@@ -3,7 +3,7 @@
   --arc-edge: #ffffff24;
   --arc-muted: #b2b2ac;
   --arc-ink: #f3f0e7;
-  --arc-accent: #ff9a50;
+  --arc-accent: #e7c9a7;
   --arc-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
   background: var(--arc-surface);
   color: var(--arc-ink);
@@ -55,3 +55,5 @@
   .archive-card, .archive-art canvas {transition:none;}
   .archive-card:is(:hover,:focus-visible) canvas {transform:none;}
 }
+
+.back{display:inline-block;margin:24px 5vw}.project-archive{padding-top:32px}.archive-pager{gap:10px}

@@ -46,3 +46,22 @@ html:has(.storyboard){scroll-snap-type:y mandatory;scroll-padding-top:0}
  .storyboard .intro p{margin:16px 0}
  .storyboard #home .chapter-panel,.storyboard #contact .chapter-panel{padding-top:14svh}
 }
+.archive-link{align-self:flex-start;margin-top:15px}
+.storyboard #services .chapter-panel,.storyboard #contact .chapter-panel{overflow-y:auto;justify-content:safe center}
+.practice{display:grid;grid-template-columns:1fr 1fr;gap:5vw;width:90%;background:linear-gradient(90deg,#0b0a09ba 70%,transparent)}
+.storyboard #services .practice h2,.storyboard #contact h2{font-size:clamp(34px,4.6vw,80px)}
+.practice p,#contact p{font-size:clamp(15px,1.2vw,19px);line-height:1.55;margin:16px 0}
+.practice details{margin:0;border-top:1px solid #554d43;padding:17px 0}
+.practice summary{display:flex;justify-content:space-between;gap:10px;font:clamp(21px,2vw,34px) Georgia}
+.practice summary::after{content:"+"}
+.practice details[open] summary::after{content:"−"}
+#contact footer{font-size:13px;color:#cabcae;margin-top:32px;display:flex;gap:16px;flex-wrap:wrap}
+@media(max-width:850px){
+ .practice{display:block;width:100%;background:#0b0a09d9;padding:12px}
+ .practice details{padding:11px 0}
+ .storyboard #services .chapter-panel{padding-block:72px 20px}
+}
+@media(max-width:700px){
+ .storyboard #contact .chapter-panel{justify-content:flex-start;padding-top:80px;background:linear-gradient(#0b0a09ee 50%,transparent)}
+ #contact footer{margin-top:16px}
+}
